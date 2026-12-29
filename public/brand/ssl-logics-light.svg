@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 56" fill="none">
+  <defs>
+    <linearGradient id="sslGlow" x1="0" y1="0" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#00D4FF"/>
+      <stop offset="55%" stop-color="#006BFF"/>
+      <stop offset="100%" stop-color="#FF5A00"/>
+    </linearGradient>
+    <linearGradient id="sslAccent" x1="0" y1="0" x2="100%" y2="0">
+      <stop offset="0%" stop-color="#FF5A00"/>
+      <stop offset="100%" stop-color="#FFA800"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="48" height="48" rx="14" fill="#0B1A42" stroke="url(#sslGlow)" stroke-width="2"/>
+  <path d="M18 35C18 30 23 28 28 28C33 28 38 26 38 21C38 16.5 33.5 14 28 14C22.8 14 19 16.4 18.2 19.8" stroke="#00D4FF" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M38 21C38 26 33 28 28 28C23 28 18 30 18 35C18 39.5 22.5 42 28 42C33.2 42 37 39.6 37.8 36.2" stroke="url(#sslAccent)" stroke-width="3.2" stroke-linecap="round"/>
+  <circle cx="28" cy="28" r="3" fill="#F4F7FC"/>
+  <text x="66" y="34" font-family="Outfit, system-ui, sans-serif" font-weight="800" font-size="25" letter-spacing="0.04em" fill="#F4F7FC">SSL</text>
+  <text x="122" y="34" font-family="Outfit, system-ui, sans-serif" font-weight="500" font-size="25" letter-spacing="0.08em" fill="#00D4FF">LOGICS</text>
+  <rect x="66" y="40" width="52" height="2" rx="1" fill="url(#sslAccent)"/>
+</svg>

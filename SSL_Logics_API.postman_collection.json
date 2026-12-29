@@ -1,0 +1,303 @@
+{
+  "info": {
+    "name": "SSL Logics API",
+    "_postman_id": "ssl-logics-api-v1",
+    "description": "Full-stack REST API test collection matching Section 10 & 11 of the SSL Logics Build Plan.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "adminPassword", "value": "SSLLogics!Admin2026#" },
+    { "key": "newPassword", "value": "SSLLogics!Rotated2026#" },
+    { "key": "cronSecret", "value": "ssl-logics-dev-cron-secret-2026" },
+    { "key": "unsubToken", "value": "" },
+    { "key": "ticketCode", "value": "" },
+    { "key": "ticketToken", "value": "" },
+    { "key": "ticketId", "value": "" },
+    { "key": "leadId", "value": "" },
+    { "key": "serviceId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Health & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/health" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Admin Login (Wrong Password -> 401)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"password\":\"wrong-password-123\"}" },
+            "url": "{{baseUrl}}/api/admin/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "Admin Login (Valid -> 200)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"password\":\"{{adminPassword}}\"}" },
+            "url": "{{baseUrl}}/api/admin/auth/login"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Admin Session Check (Me)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/auth/me" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Public Content",
+      "item": [
+        { "name": "List Services", "request": { "method": "GET", "url": "{{baseUrl}}/api/services" } },
+        { "name": "Get SEO Service", "request": { "method": "GET", "url": "{{baseUrl}}/api/services/seo" } },
+        { "name": "List Case Studies", "request": { "method": "GET", "url": "{{baseUrl}}/api/case-studies" } },
+        { "name": "List Posts", "request": { "method": "GET", "url": "{{baseUrl}}/api/posts" } },
+        { "name": "List Testimonials", "request": { "method": "GET", "url": "{{baseUrl}}/api/testimonials" } },
+        { "name": "List FAQs", "request": { "method": "GET", "url": "{{baseUrl}}/api/faqs" } },
+        { "name": "List Team", "request": { "method": "GET", "url": "{{baseUrl}}/api/team" } },
+        { "name": "List Client Logos", "request": { "method": "GET", "url": "{{baseUrl}}/api/clients" } },
+        { "name": "List Careers", "request": { "method": "GET", "url": "{{baseUrl}}/api/careers" } },
+        { "name": "List Hero Slides", "request": { "method": "GET", "url": "{{baseUrl}}/api/hero-slides" } },
+        { "name": "Get About Page", "request": { "method": "GET", "url": "{{baseUrl}}/api/pages/about" } },
+        { "name": "Get Public Settings", "request": { "method": "GET", "url": "{{baseUrl}}/api/settings" } }
+      ]
+    },
+    {
+      "name": "3. Public Forms",
+      "item": [
+        {
+          "name": "Submit Contact",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Test Client\",\"email\":\"test-client@example.com\",\"message\":\"Interested in a custom ERP architecture.\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/contact"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('201 Created', () => pm.response.to.have.status(201)); const j = pm.response.json(); pm.collectionVariables.set('leadId', j.data.id);"] } }]
+        },
+        {
+          "name": "Quote Estimate",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"serviceSlugs\":[\"web-development\",\"seo\"],\"tier\":\"growth\",\"timeline\":\"standard\"}" },
+            "url": "{{baseUrl}}/api/quotes/estimate"
+          }
+        },
+        {
+          "name": "Submit Quote",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Quote Tester\",\"email\":\"quote@example.com\",\"serviceSlugs\":[\"web-development\"],\"tier\":\"starter\",\"timeline\":\"standard\",\"message\":\"Launch in Q2\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/quotes"
+          }
+        },
+        {
+          "name": "Submit FYP Inquiry",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Student Dev\",\"email\":\"student@uni.edu\",\"phone\":\"+15551234567\",\"university\":\"Tech University\",\"degreeLevel\":\"BS\",\"domain\":\"AI\",\"topicTitle\":\"Grounded RAG Assistant for Campus Logistics\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/fyp"
+          }
+        },
+        {
+          "name": "Submit Website Audit",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"audit@example.com\",\"websiteUrl\":\"https://example.com\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/audit"
+          }
+        },
+        {
+          "name": "Apply for Career",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"fullName\":\"Dev Applicant\",\"email\":\"applicant@example.com\",\"careerSlug\":\"frontend-developer\",\"fileKey\":\"\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/careers/apply"
+          }
+        },
+        {
+          "name": "Submit Testimonial (Draft)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"clientName\":\"Jane Doe\",\"role\":\"CTO\",\"company\":\"Acme\",\"rating\":5,\"quote\":\"Exceptional Next.js and Three.js craftsmanship delivered ahead of schedule.\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/testimonials"
+          }
+        },
+        {
+          "name": "Newsletter Subscribe",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"test-newsub@example.com\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/newsletter"
+          }
+        },
+        {
+          "name": "Newsletter Unsubscribe",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"token\":\"{{unsubToken}}\"}" },
+            "url": "{{baseUrl}}/api/newsletter/unsubscribe"
+          }
+        },
+        {
+          "name": "AI Chat",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"visitorId\":\"postman-visitor-01\",\"message\":\"What services does SSL Logics offer?\"}" },
+            "url": "{{baseUrl}}/api/ai/chat"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Support Tickets",
+      "item": [
+        {
+          "name": "Create Ticket",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\":\"Support User\",\"email\":\"support-user@example.com\",\"subject\":\"DNS Check\",\"message\":\"Need assistance checking our SSL configuration.\",\"turnstileToken\":\"test\"}" },
+            "url": "{{baseUrl}}/api/tickets"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); pm.collectionVariables.set('ticketCode', j.data.code); pm.collectionVariables.set('ticketToken', j.data.token); pm.collectionVariables.set('ticketId', j.data.ticket.id);"] } }]
+        },
+        {
+          "name": "Get Ticket by Secret Token",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "X-Ticket-Token", "value": "{{ticketToken}}" }],
+            "url": "{{baseUrl}}/api/tickets/{{ticketCode}}"
+          }
+        },
+        {
+          "name": "Post Visitor Ticket Reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Ticket-Token", "value": "{{ticketToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"body\":\"Adding extra DNS record context.\"}" },
+            "url": "{{baseUrl}}/api/tickets/{{ticketCode}}/messages"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Admin Operations & CRUD",
+      "item": [
+        { "name": "Dashboard KPIs", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/dashboard" } },
+        { "name": "List Leads", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/leads" } },
+        {
+          "name": "Update Lead",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"status\":\"CONTACTED\",\"adminNote\":\"Followed up via Postman\"}" },
+            "url": "{{baseUrl}}/api/admin/leads/{{leadId}}"
+          }
+        },
+        { "name": "Export Leads CSV", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/leads/export" } },
+        { "name": "Delete Test Lead", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/admin/leads/{{leadId}}" } },
+        { "name": "Admin List Tickets", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/tickets" } },
+        {
+          "name": "Admin Reply Ticket",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"body\":\"Engineering team reviewed and resolved.\"}" },
+            "url": "{{baseUrl}}/api/admin/tickets/{{ticketId}}/messages"
+          }
+        },
+        { "name": "List Subscribers", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/subscribers" } },
+        { "name": "Export Subscribers CSV", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/subscribers/export" } },
+        { "name": "List AI Chats", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/chats" } },
+        { "name": "Get Settings", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/settings" } },
+        {
+          "name": "Update Motion Setting",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"value\":{\"enabled\":true,\"intensity\":1,\"bloomDesktop\":true,\"starfieldWarp\":true}}" },
+            "url": "{{baseUrl}}/api/admin/settings/motion"
+          }
+        },
+        { "name": "Audit Logs", "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/audit-logs" } },
+        {
+          "name": "CRUD Create Test Service",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"slug\":\"test-cloud-ops\",\"name\":\"Test Cloud Ops\",\"category\":\"SOFTWARE_ERP\",\"shortPitch\":\"Automated test service\",\"description\":\"Full description for test service.\",\"deliverables\":[\"Audit\"],\"techStack\":[\"Docker\"],\"basePriceUsd\":1200}" },
+            "url": "{{baseUrl}}/api/admin/services"
+          },
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); pm.collectionVariables.set('serviceId', j.data.id);"] } }]
+        },
+        { "name": "CRUD Delete Test Service", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/admin/services/{{serviceId}}" } }
+      ]
+    },
+    {
+      "name": "6. Cron",
+      "item": [
+        {
+          "name": "Run Uptime Cron",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{cronSecret}}" }],
+            "url": "{{baseUrl}}/api/cron/uptime"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Password & Logout (Run Last)",
+      "item": [
+        {
+          "name": "Rotate Password -> newPassword",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"currentPassword\":\"{{adminPassword}}\",\"newPassword\":\"{{newPassword}}\"}" },
+            "url": "{{baseUrl}}/api/admin/auth/password"
+          }
+        },
+        {
+          "name": "Rotate Password Back -> adminPassword",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"currentPassword\":\"{{newPassword}}\",\"newPassword\":\"{{adminPassword}}\"}" },
+            "url": "{{baseUrl}}/api/admin/auth/password"
+          }
+        },
+        {
+          "name": "Admin Logout",
+          "request": { "method": "POST", "url": "{{baseUrl}}/api/admin/auth/logout" }
+        },
+        {
+          "name": "Verify Logged Out (401)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/admin/auth/me" },
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"] } }]
+        }
+      ]
+    }
+  ]
+}

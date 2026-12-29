@@ -1,0 +1,319 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ServiceCategory {
+  SOFTWARE_ERP
+  DATA_AI
+  DIGITAL_GROWTH
+  CREATIVE_CONTENT
+  SECURITY_QA_SUPPORT
+  ACADEMIC
+}
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum LeadType {
+  CONTACT
+  QUOTE
+  FYP
+  AUDIT
+  CAREER
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+  PROPOSAL_SENT
+  WON
+  LOST
+  SPAM
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_CLIENT
+  RESOLVED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum Sender {
+  VISITOR
+  ADMIN
+  ASSISTANT
+}
+
+model Admin {
+  id             Int       @id @default(1) // single admin, password only
+  passwordHash   String
+  sessionVersion Int       @default(1)
+  lastLoginAt    DateTime?
+  updatedAt      DateTime  @updatedAt
+}
+
+model RateLimit {
+  key     String   @id // route:ipHash
+  count   Int      @default(1)
+  resetAt DateTime
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  action    String
+  entity    String
+  entityId  String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Service {
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  name           String
+  category       ServiceCategory
+  shortPitch     String
+  description    String          @db.Text
+  deliverables   String[]
+  techStack      String[]
+  icon           String          @default("rocket")
+  basePriceUsd   Int             @default(0)
+  isFeatured     Boolean         @default(false)
+  sortOrder      Int             @default(0)
+  status         PublishStatus   @default(PUBLISHED)
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([category, status])
+}
+
+model CaseStudy {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  title          String
+  clientName     String
+  summary        String
+  challenge      String        @db.Text
+  solution       String        @db.Text
+  headlineMetric String
+  results        Json          @default("[]")
+  serviceSlugs   String[]
+  coverUrl       String?
+  isFeatured     Boolean       @default(false)
+  status         PublishStatus @default(DRAFT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+}
+
+model BlogPost {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  excerpt     String
+  content     String        @db.Text // markdown
+  category    String
+  tags        String[]
+  authorName  String
+  coverUrl    String?
+  status      PublishStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Testimonial {
+  id          String        @id @default(cuid())
+  clientName  String
+  role        String
+  company     String
+  serviceSlug String?
+  rating      Int           @default(5)
+  quote       String        @db.Text
+  avatarUrl   String?
+  videoUrl    String?
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+}
+
+model Faq {
+  id        String        @id @default(cuid())
+  question  String
+  answer    String        @db.Text
+  category  String        @default("general")
+  sortOrder Int           @default(0)
+  status    PublishStatus @default(PUBLISHED)
+}
+
+model TeamMember {
+  id          String        @id @default(cuid())
+  name        String
+  role        String
+  bio         String?
+  photoUrl    String?
+  linkedinUrl String?
+  sortOrder   Int           @default(0)
+  status      PublishStatus @default(DRAFT)
+}
+
+model ClientLogo {
+  id        String        @id @default(cuid())
+  name      String
+  logoUrl   String
+  website   String?
+  sortOrder Int           @default(0)
+  status    PublishStatus @default(DRAFT)
+}
+
+model Career {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  location    String
+  type        String
+  description String        @db.Text
+  status      PublishStatus @default(DRAFT)
+  createdAt   DateTime      @default(now())
+}
+
+model HeroSlide {
+  id        String        @id @default(cuid())
+  eyebrow   String
+  headline  String
+  subline   String
+  ctaLabel  String
+  ctaHref   String
+  scene     String        @default("rocket") // rocket|neural|growth|shield|prism
+  sortOrder Int           @default(0)
+  status    PublishStatus @default(PUBLISHED)
+}
+
+model Page {
+  id        String        @id @default(cuid())
+  slug      String        @unique // about, privacy, terms, cookies
+  title     String
+  content   String        @db.Text
+  status    PublishStatus @default(PUBLISHED)
+  updatedAt DateTime      @updatedAt
+}
+
+model Lead {
+  id        String     @id @default(cuid())
+  type      LeadType
+  status    LeadStatus @default(NEW)
+  fullName  String
+  email     String
+  phone     String?
+  company   String?
+  message   String?    @db.Text
+  data      Json       @default("{}") // type-specific fields
+  fileKey   String?
+  adminNote String?    @db.Text
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([type, status, createdAt])
+}
+
+model Ticket {
+  id         String          @id @default(cuid())
+  code       String          @unique
+  accessHash String          // SHA-256 of secret link token
+  name       String
+  email      String
+  subject    String
+  status     TicketStatus    @default(OPEN)
+  priority   Priority        @default(MEDIUM)
+  messages   TicketMessage[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+model TicketMessage {
+  id        String   @id @default(cuid())
+  ticketId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  sender    Sender
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+}
+
+model Subscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  unsubToken     String    @unique @default(cuid())
+  unsubscribedAt DateTime?
+  createdAt      DateTime  @default(now())
+}
+
+model ChatSession {
+  id        String        @id @default(cuid())
+  visitorId String
+  leadEmail String?
+  messages  ChatMessage[]
+  createdAt DateTime      @default(now())
+}
+
+model ChatMessage {
+  id        String      @id @default(cuid())
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sender    Sender
+  content   String      @db.Text
+  createdAt DateTime    @default(now())
+}
+
+model Media {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  url       String
+  mime      String
+  size      Int
+  alt       String?
+  createdAt DateTime @default(now())
+}
+
+model Monitor {
+  id        String      @id @default(cuid())
+  name      String
+  url       String
+  isActive  Boolean     @default(true)
+  logs      UptimeLog[]
+  createdAt DateTime    @default(now())
+}
+
+model UptimeLog {
+  id         String   @id @default(cuid())
+  monitorId  String
+  monitor    Monitor  @relation(fields: [monitorId], references: [id], onDelete: Cascade)
+  isHealthy  Boolean
+  statusCode Int
+  latencyMs  Int
+  checkedAt  DateTime @default(now())
+
+  @@index([monitorId, checkedAt])
+}
+
+model Setting {
+  key       String   @id // brand, theme, motion, nav, footer, home, pricing, seo, contact
+  value     Json
+  updatedAt DateTime @updatedAt
+}
